@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EXPIM • Аналитика продаж</title>
+  <link rel="stylesheet" href="/ui.css">
+  <script defer src="/ui.js"></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20v-7m8 7V4m8 16V9"/></symbol>
+    <symbol id="ledger" viewBox="0 0 24 24"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="open" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  </svg>
+  <header>
+    <div class="shell head">
+      <a href="#overview" class="brand" aria-label="EXPIM, обзор">
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <rect x="1" y="1" width="34" height="34" rx="9" fill="#08795f"/>
+          <path d="M9 10h19l-4 5H9zm0 7h15l-4 5H9zm0 7h11l-3 4H9z" fill="#fff"/>
+        </svg>EXPIM
+      </a>
+      <nav aria-label="Основное меню">
+        <a href="#overview"><svg><use href="#chart"/></svg>Обзор</a>
+        <a href="#journal"><svg><use href="#ledger"/></svg>Операции</a>
+        <a href="#stock"><svg><use href="#box"/></svg>Остатки</a>
+      </nav>
+      <button class="demo" id="resetBtn" title="Вернуть исходные демоданные" disabled>
+        <i></i>Демо-данные<svg><use href="#reset"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="heading">
+      <h1 id="pageTitle">Обзор продаж</h1>
+      <div class="actions">
+        <button id="periodBtn" class="btn" aria-haspopup="dialog" disabled>
+          <svg><use href="#calendar"/></svg><span id="period">Весь период</span><svg class="small"><use href="#down"/></svg>
+        </button>
+        <button id="newBtn" class="btn primary" aria-haspopup="dialog" disabled>
+          <svg><use href="#plus"/></svg>Добавить операцию
+        </button>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <section id="filters" hidden></section>
+    <div id="screen" aria-live="polite"><p class="empty">Считаем показатели…</p></div>
+    <noscript>Для просмотра аналитики нужен JavaScript.</noscript>
+  </main>
+
+  <dialog id="calendarModal" aria-labelledby="rangeTitle">
+    <form id="rangeForm">
+      <div class="modal-head"><h2 id="rangeTitle">Период отчёта</h2><button class="icon" type="button" aria-label="Закрыть" data-close><svg><use href="#close"/></svg></button></div>
+      <div class="pair">
+        <label>С<input type="date" name="start" min="0001-01-01" max="9999-12-31" required></label>
+        <label>По включительно<input type="date" name="end" min="0001-01-01" max="9999-12-31" required></label>
+      </div>
+      <p class="hint">Остатки считаются на конец выбранного дня с учётом всех предыдущих операций.</p>
+      <p class="error" role="alert" hidden></p>
+      <div class="buttons"><button type="button" class="btn" id="clearRange">Весь период</button><button type="submit" class="btn primary">Применить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="entryModal" aria-labelledby="entryTitle">
+    <form id="entryForm">
+      <div class="modal-head"><h2 id="entryTitle">Новая операция</h2><button type="button" class="icon" aria-label="Закрыть" data-close><svg><use href="#close"/></svg></button></div>
+      <div class="seg full">
+        <label><input type="radio" name="kind" value="receipt" checked><span>Поступление</span></label>
+        <label><input type="radio" name="kind" value="sale"><span>Продажа</span></label>
+      </div>
+      <div class="pair">
+        <label>Дата<input type="date" name="day" min="0001-01-01" max="9999-12-31" required></label>
+        <label>Товар<select name="sku" required></select></label>
+      </div>
+      <div class="pair">
+        <label>Количество, шт.<input name="qty" type="number" value="1" min="1" max="10000" required></label>
+        <label><span id="priceLabel">Цена закупки, ₽/шт.</span><input name="price" inputmode="decimal" placeholder="0,00" maxlength="10" required></label>
+      </div>
+      <fieldset id="saleFields" hidden disabled>
+        <label>Площадка<select name="market" required></select></label>
+        <p class="hint">Расходы на всю продажу, ₽</p>
+        <div class="triple">
+          <label>Комиссия<input name="commission" value="0" inputmode="decimal" maxlength="10" required></label>
+          <label>Логистика<input name="logistics" value="0" inputmode="decimal" maxlength="10" required></label>
+          <label>Реклама<input name="ads" value="0" inputmode="decimal" maxlength="10" required></label>
+        </div>
+      </fieldset>
+      <p class="error" role="alert" hidden></p>
+      <div class="buttons"><button type="button" data-close class="btn">Отмена</button><button type="submit" class="btn primary">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail" class="wide" aria-labelledby="detailTitle">
+    <div class="modal-head"><h2 id="detailTitle"></h2><button class="icon" aria-label="Закрыть" data-close><svg><use href="#close"/></svg></button></div>
+    <div id="detailBody"></div>
+  </dialog>
+  <dialog id="resetModal" aria-labelledby="resetTitle">
+    <div class="modal-head"><h2 id="resetTitle">Вернуть исходный пример?</h2><button class="icon" aria-label="Закрыть" data-close><svg><use href="#close"/></svg></button></div>
+    <p id="resetText"></p><p class="error" role="alert" hidden></p>
+    <div class="buttons"><button data-close class="btn">Отмена</button><button id="confirmReset" class="btn primary">Вернуть пример</button></div>
+  </dialog>
+</body>
+</html>
